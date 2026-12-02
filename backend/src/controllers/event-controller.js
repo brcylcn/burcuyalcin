@@ -2,7 +2,13 @@ import mongoose from "mongoose";
 import { Event } from "../models/event-model.js";
 import { todayStart } from "../utils/date.js";
 
-const KORUNAN_ALANLAR = ["_id", "createdAt", "updatedAt", "__v"];
+const KORUNAN_ALANLAR = [
+  "_id",
+  "createdAt",
+  "updatedAt",
+  "__v",
+  "owner",
+];
 
 function notFound(res) {
   return res.status(404).json({
@@ -10,7 +16,13 @@ function notFound(res) {
   });
 }
 
-// GET /events (?category=Atölye&search=...)
+function forbidden(res) {
+  return res.status(403).json({
+    error: { message: "Forbidden" },
+  });
+}
+
+// GET /events
 export async function getEvents(req, res, next) {
   try {
     const { category, search } = req.query;
@@ -22,7 +34,10 @@ export async function getEvents(req, res, next) {
     }
 
     if (search) {
-      const guvenli = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const guvenli = search.replace(
+        /[.*+?^${}()|[\]\\]/g,
+        "\\$&"
+      );
 
       filter.title = {
         $regex: guvenli,
@@ -30,7 +45,9 @@ export async function getEvents(req, res, next) {
       };
     }
 
-    const events = await Event.find(filter).sort({ date: 1 });
+    const events = await Event.find(filter).sort({
+      date: 1,
+    });
 
     res.json(events);
   } catch (err) {
@@ -76,11 +93,17 @@ export async function getEventById(req, res, next) {
 // POST /events
 export async function createEvent(req, res, next) {
   try {
-    const event = await Event.create(req.body ?? {});
+    const event = await Event.create({
+      ...req.body,
+      owner: req.user.id,
+    });
 
     res.status(201).json(event);
   } catch (err) {
-    if (err.name === "ValidationError" || err.name === "CastError") {
+    if (
+      err.name === "ValidationError" ||
+      err.name === "CastError"
+    ) {
       return res.status(400).json({
         error: { message: err.message },
       });
@@ -97,6 +120,22 @@ export async function updateEvent(req, res, next) {
       return notFound(res);
     }
 
+    const existingEvent = await Event.findById(
+      req.params.id
+    );
+
+    if (!existingEvent) {
+      return notFound(res);
+    }
+
+    // Sahiplik kontrolü
+    if (
+      !existingEvent.owner ||
+      existingEvent.owner.toString() !== req.user.id
+    ) {
+      return forbidden(res);
+    }
+
     const body = req.body ?? {};
 
     if (Object.keys(body).length === 0) {
@@ -105,8 +144,11 @@ export async function updateEvent(req, res, next) {
       });
     }
 
-    const korunan = Object.keys(body).filter((key) =>
-      KORUNAN_ALANLAR.includes(key)
+    const korunan = Object.keys(body).filter(
+      (key) =>
+        KORUNAN_ALANLAR.includes(key) ||
+        key.startsWith("$") ||
+        key.includes(".")
     );
 
     if (korunan.length > 0) {
@@ -119,7 +161,7 @@ export async function updateEvent(req, res, next) {
 
     const event = await Event.findByIdAndUpdate(
       req.params.id,
-      body,
+      { $set: body },
       {
         returnDocument: "after",
         runValidators: true,
@@ -130,9 +172,12 @@ export async function updateEvent(req, res, next) {
       return notFound(res);
     }
 
-    res.json(event);
+    res.status(200).json(event);
   } catch (err) {
-    if (err.name === "ValidationError" || err.name === "CastError") {
+    if (
+      err.name === "ValidationError" ||
+      err.name === "CastError"
+    ) {
       return res.status(400).json({
         error: { message: err.message },
       });
@@ -149,7 +194,25 @@ export async function deleteEvent(req, res, next) {
       return notFound(res);
     }
 
-    const event = await Event.findByIdAndDelete(req.params.id);
+    const existingEvent = await Event.findById(
+      req.params.id
+    );
+
+    if (!existingEvent) {
+      return notFound(res);
+    }
+
+    // Sahiplik kontrolü
+    if (
+      !existingEvent.owner ||
+      existingEvent.owner.toString() !== req.user.id
+    ) {
+      return forbidden(res);
+    }
+
+    const event = await Event.findByIdAndDelete(
+      req.params.id
+    );
 
     if (!event) {
       return notFound(res);
