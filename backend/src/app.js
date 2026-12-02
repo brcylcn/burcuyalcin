@@ -1,6 +1,7 @@
 import express from "express";
 import cors from "cors";
 import eventRoutes from "./routes/event-routes.js";
+import authRoutes from "./routes/auth-routes.js";
 
 const app = express();
 
@@ -15,6 +16,9 @@ app.get("/health", (req, res) => {
     student: "C2221031010",
   });
 });
+
+// Kullanıcı kayıt ve giriş rotaları
+app.use("/auth", authRoutes);
 
 // Etkinlik rotaları
 app.use("/events", eventRoutes);
