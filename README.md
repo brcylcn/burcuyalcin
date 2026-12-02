@@ -109,9 +109,27 @@ Adres: http://localhost:3000
 
 ## Testler
 
-Sprint 10 kayıt, giriş, JWT doğrulama ve etkinlik sahipliği senaryoları Postman ile test edilmiştir.
+Sprint 10 kayıt, giriş, JWT doğrulama ve etkinlik sahipliği
+senaryoları Postman ve Newman ile test edilmiştir.
 
-Sprint 9 test koleksiyonu önceki sürüme aittir.
+Test koleksiyonu: `backend/requests/kampus-api.json`
+
+Backend çalışırken:
+
+```bash
+cd backend
+newman run requests/kampus-api.json
+```
+
+Son test sonuçları:
+
+- HTTP isteği: 20/20
+- Başarılı test: 30/30
+- Başarısız test: 0
+
+Test raporu: `backend/requests/run-results.json`
+
+Test raporundan hassas istek ve yanıt verileri kaldırılmıştır.
 
 ## Backend dokümantasyonu
 

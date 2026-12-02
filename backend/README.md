@@ -354,22 +354,47 @@ Yanıt gövdesi boştur.
 
 ## Testler
 
-Postman ile gerçekleştirilen Sprint 10 manuel testleri:
+Sprint 10 Postman koleksiyonu:
 
-- Başarılı kullanıcı kaydı
-- Tekrarlanan e-posta
-- Eksik kayıt alanları
-- Başarılı giriş
-- Yanlış parola
-- Kayıtlı olmayan e-posta
-- JWT doğrulama
-- Tokensız etkinlik oluşturma
-- Owner manipülasyonu kontrolü
-- Başkasının etkinliğini güncelleme
-- Başkasının etkinliğini silme
-- Kendi etkinliğini güncelleme
-- Kendi etkinliğini silme
+`requests/kampus-api.json`
 
-MongoDB üzerinde parola hash kontrolü de gerçekleştirilmiştir.
+Koleksiyon 20 HTTP isteği ve 30 otomatik test içerir.
+Her çalıştırmada yeni e-postalar üretir; JWT token'larını
+ve etkinlik ID'sini koleksiyon değişkenlerine kaydeder.
 
-requests klasöründeki Sprint 9 koleksiyonu ve test raporu önceki sprintin kayıtlarıdır.
+### Çalıştırma
+
+Birinci terminal:
+
+```bash
+npm run seed
+npm run dev
+```
+
+İkinci terminal:
+
+```bash
+newman run requests/kampus-api.json
+```
+
+### Test sonuçları
+
+| Kontrol | Sonuç |
+| --- | --- |
+| HTTP istekleri | 20/20 |
+| Assertions | 30/30 |
+| Başarısız test | 0 |
+
+Test raporu: `requests/run-results.json`
+
+Newman tarafından oluşturulan rapordan JWT token'ları,
+Authorization başlıkları ve hassas istek/yanıt verileri
+kaldırılmıştır. Test istatistikleri korunmuştur.
+
+### JWT yapılandırması
+
+JWT_SECRET zorunludur ve ortam değişkeninden okunur.
+Kod içerisinde yedek secret bulunmaz.
+
+JWT_EXPIRES_IN tanımlanmamış veya boş bırakılmışsa
+token geçerlilik süresi varsayılan olarak 1 saattir.
