@@ -1,10 +1,8 @@
-# Kampüs Etkinlikleri · Backend (Sprint 9)
+# Kampüs Etkinlikleri Backend — Sprint 10
 
 Burcu Yalçın · C2221031010
 
-Node.js, Express, MongoDB ve Mongoose kullanılarak geliştirilmiş Kampüs Etkinlikleri REST API'sidir.
-
-Sprint 9 ile API tam CRUD yapısına yaklaşmıştır. Etkinlikler MongoDB'de kalıcı olarak tutulur; güncellenebilir, silinebilir, aranabilir, kategoriye göre filtrelenebilir ve yaklaşan etkinlikler ayrı listelenebilir.
+Node.js, Express, MongoDB, Mongoose ve JWT kullanılarak geliştirilmiş REST API.
 
 ## Kullanılan teknolojiler
 
@@ -15,171 +13,253 @@ Sprint 9 ile API tam CRUD yapısına yaklaşmıştır. Etkinlikler MongoDB'de ka
 - Mongoose
 - dotenv
 - cors
+- bcryptjs
+- jsonwebtoken
+- Postman
 - Newman
 
-## Proje yapısı
+## Dosya yapısı
 
 ```text
 backend/
-  src/
-    config/
-      database.js
-    controllers/
-      event-controller.js
-    data/
-      seed-events.js
-    models/
-      event-model.js
-    routes/
-      event-routes.js
-    utils/
-      date.js
-    app.js
-    seed.js
-    server.js
-  requests/
-    kampus-api.json
-    run-results.json
-  .env.example
-  .gitignore
-  package.json
+├── src/
+│   ├── config/
+│   │   └── database.js
+│   ├── controllers/
+│   │   ├── auth-controller.js
+│   │   └── event-controller.js
+│   ├── data/
+│   │   └── seed-events.js
+│   ├── middleware/
+│   │   └── auth.js
+│   ├── models/
+│   │   ├── user-model.js
+│   │   └── event-model.js
+│   ├── routes/
+│   │   ├── auth-routes.js
+│   │   └── event-routes.js
+│   ├── utils/
+│   │   └── date.js
+│   ├── app.js
+│   ├── seed.js
+│   └── server.js
+├── requests/
+├── .env.example
+├── .gitignore
+├── package.json
+├── package-lock.json
+└── README.md
 ```
 
 ## Kurulum
 
 ```bash
-cd backend
 npm install
+```
+
+.env dosyası mevcut değilse:
+
+```bash
 cp .env.example .env
 ```
 
-`.env.example`:
+Ortam değişkenleri:
 
-```text
+```dotenv
 PORT=3000
 MONGODB_URI=mongodb://127.0.0.1:27017/kampus
+JWT_SECRET=your_secret_here
+JWT_EXPIRES_IN=1h
 ```
 
-Gerçek MongoDB Atlas URI'si yalnızca yerel `.env` dosyasında tutulmalıdır.
+JWT_SECRET örnek değeri gerçek, rastgele üretilmiş bir anahtarla değiştirilmelidir.
+
+MongoDB Atlas kullanılıyorsa gerçek bağlantı adresi yalnızca .env dosyasında tutulmalıdır.
+
+JWT_SECRET tanımlı değilse sunucu başlatılmaz.
 
 ## Seed
-
-Veritabanını 6 örnek etkinlikle doldurmak için:
 
 ```bash
 npm run seed
 ```
 
-Seed işlemi önce mevcut etkinlikleri siler, ardından 6 örnek etkinliği yeniden ekler.
+Seed işlemleri:
 
-Seed verilerinde geçmiş ve gelecek tarihli etkinlikler bulunur. Böylece `/events/upcoming` endpoint'i test edilebilir.
+1. Mevcut etkinlikleri temizler.
+2. Mevcut kullanıcıları temizler.
+3. Rastgele parola oluşturur.
+4. Parolayı bcrypt ile hash'ler.
+5. Seed kullanıcısını oluşturur.
+6. Altı örnek etkinliği seed kullanıcısına bağlar.
 
-## Sunucuyu çalıştırma
+Seed yalnızca test veya geliştirme veritabanında çalıştırılmalıdır.
+
+## Sunucuyu başlatma
 
 ```bash
 npm run dev
 ```
 
-Adres:
+API adresi:
 
-```text
 http://localhost:3000
-```
 
-## Tarih sistemi
+## User modeli
 
-API'de tarihler:
+| Alan | Tür | Özellik |
+| --- | --- | --- |
+| name | String | Zorunlu, trim |
+| email | String | Zorunlu, unique, lowercase, trim |
+| passwordHash | String | Zorunlu, bcrypt hash |
+| createdAt | Date | Otomatik |
+| updatedAt | Date | Otomatik |
 
-```text
-GG-AA-YYYY
-```
+passwordHash ve __v alanları User modelinin JSON dönüşümünde gizlenir.
 
-biçiminde kullanılır.
+## Event modeli
 
-Örnek:
-
-```text
-15-10-2026
-```
-
-MongoDB tarafında ise tarih gerçek `Date` olarak saklanır.
-
-Dönüşüm işlemleri:
-
-```text
-src/utils/date.js
-```
-
-dosyasında yapılır.
-
-- `parseDate()` → `GG-AA-YYYY` değerini `Date` nesnesine çevirir.
-- `formatDate()` → MongoDB Date değerini tekrar `GG-AA-YYYY` biçiminde döndürür.
-- `todayStart()` → yaklaşan etkinlik sorgusu için bugünün başlangıcını üretir.
-
-## Event Schema
-
-Mongoose modeli:
-
-```text
-src/models/event-model.js
-```
-
-| Alan | Kural |
-| --- | --- |
-| `title` | Zorunlu, trim, 3–100 karakter |
-| `category` | Zorunlu, enum |
-| `capacity` | Minimum 0, varsayılan 0 |
-| `date` | Zorunlu, Date |
-| `time` | Varsayılan boş metin |
-| `location` | Trim |
-| `description` | Trim, maksimum 500 karakter |
+| Alan | Tür | Özellik |
+| --- | --- | --- |
+| title | String | Zorunlu, 3–100 karakter |
+| category | String | Zorunlu, enum |
+| capacity | Number | Minimum 0 |
+| date | Date | Zorunlu |
+| time | String | Varsayılan boş metin |
+| location | String | Trim |
+| description | String | Maksimum 500 karakter |
+| owner | ObjectId | Zorunlu, User referansı |
+| createdAt | Date | Otomatik |
+| updatedAt | Date | Otomatik |
 
 Geçerli kategoriler:
 
-```text
-Seminer
-Atölye
-Söyleşi
-Yarışma
+- Seminer
+- Atölye
+- Söyleşi
+- Yarışma
+
+API tarih formatı GG-AA-YYYY şeklindedir.
+
+MongoDB içinde tarihler Date olarak saklanır.
+
+## API sözleşmesi
+
+| Method | Endpoint | Token | Başarılı | Hata |
+| --- | --- | --- | --- | --- |
+| GET | /health | Hayır | 200 | - |
+| POST | /auth/register | Hayır | 201 | 400, 409 |
+| POST | /auth/login | Hayır | 200 | 401 |
+| GET | /auth/me | Evet | 200 | 401 |
+| GET | /events | Hayır | 200 | - |
+| GET | /events?search=&category= | Hayır | 200 | - |
+| GET | /events/upcoming | Hayır | 200 | - |
+| GET | /events/:id | Hayır | 200 | 404 |
+| POST | /events | Evet | 201 | 400, 401 |
+| PATCH | /events/:id | Evet | 200 | 400, 401, 403, 404 |
+| DELETE | /events/:id | Evet | 204 | 401, 403, 404 |
+
+## POST /auth/register
+
+Örnek istek:
+
+```json
+{
+  "name": "Test Kullanıcısı",
+  "email": "test@ornek.com",
+  "password": "deneme123"
+}
 ```
 
-Schema'da `timestamps: true` kullanıldığı için `createdAt` ve `updatedAt` otomatik oluşturulur.
+Başarılı yanıt: 201 Created
 
-## REST API
+```json
+{
+  "_id": "...",
+  "name": "Test Kullanıcısı",
+  "email": "test@ornek.com"
+}
+```
 
-| Method | Endpoint | Amaç | Başarılı | Hata |
-| --- | --- | --- | --- | --- |
-| GET | `/health` | Sunucu kontrolü | 200 | — |
-| GET | `/events?search=&category=` | Listeleme, arama ve filtreleme | 200 | — |
-| GET | `/events/upcoming` | Yaklaşan etkinlikler | 200 | — |
-| GET | `/events/:id` | Tek etkinlik | 200 | 404 |
-| POST | `/events` | Etkinlik oluştur | 201 | 400 |
-| PATCH | `/events/:id` | Etkinlik güncelle | 200 | 400, 404 |
-| DELETE | `/events/:id` | Etkinlik sil | 204 | 404 |
+- Eksik alan: 400
+- Altı karakterden kısa parola: 400
+- Tekrarlanan e-posta: 409
+
+Parola bcryptjs kullanılarak 10 maliyet değeri ile hash'lenir.
+
+## POST /auth/login
+
+Örnek istek:
+
+```json
+{
+  "email": "test@ornek.com",
+  "password": "deneme123"
+}
+```
+
+Başarılı yanıt: 200 OK
+
+```json
+{
+  "token": "...",
+  "user": {
+    "_id": "...",
+    "name": "Test Kullanıcısı",
+    "email": "test@ornek.com"
+  }
+}
+```
+
+Yanlış parola ve kayıtlı olmayan e-posta aynı hata yanıtını döndürür:
+
+```json
+{
+  "error": {
+    "message": "Invalid email or password"
+  }
+}
+```
+
+HTTP durum kodu: 401.
+
+JWT payload içerisinde kullanıcının ID değeri sub alanında saklanır.
+
+## GET /auth/me
+
+İstek başlığı:
+
+```text
+Authorization: Bearer TOKEN
+```
+
+Geçerli token ile kullanıcı bilgileri 200 OK olarak döndürülür.
+
+Aşağıdaki durumlarda 401 döner:
+
+- Token bulunmaması
+- Bearer önekinin bulunmaması
+- Token'ın bozuk olması
+- Token süresinin dolması
+- Farklı secret ile imzalanması
 
 ## GET /events
 
-Tüm etkinlikleri tarihe göre sıralı getirir.
+Etkinlikleri tarihe göre sıralı getirir.
 
-```text
-GET /events
-```
-
-### Arama
-
-Başlıkta büyük/küçük harf duyarsız arama:
+Arama:
 
 ```text
 GET /events?search=atölye
 ```
 
-### Kategori filtresi
+Kategori filtreleme:
 
 ```text
 GET /events?category=Atölye
 ```
 
-### Arama + kategori
+Arama ve filtreleme birlikte:
 
 ```text
 GET /events?search=atölye&category=Atölye
@@ -187,43 +267,13 @@ GET /events?search=atölye&category=Atölye
 
 ## GET /events/upcoming
 
-Bugün ve sonrasındaki etkinlikleri en yakın tarihten başlayarak getirir:
+Bugün ve sonrasındaki etkinlikleri tarih ve saat sırasına göre getirir.
 
-```text
-GET /events/upcoming
-```
-
-Geçmiş tarihli seed kayıtları bu listede bulunmaz.
-
-## GET /events/:id
-
-MongoDB `_id` değeri kullanılır:
-
-```text
-GET /events/<mongodb_id>
-```
-
-Geçersiz veya bulunamayan id:
-
-```text
-404 Not Found
-```
-
-```json
-{
-  "error": {
-    "message": "Event not found"
-  }
-}
-```
+GET istekleri token gerektirmez.
 
 ## POST /events
 
-```text
-POST /events
-```
-
-Örnek:
+Geçerli JWT token gerektirir.
 
 ```json
 {
@@ -234,37 +284,15 @@ POST /events
 }
 ```
 
-Başarılı:
+Başarılı yanıt: 201 Created
 
-```text
-201 Created
-```
+Etkinliğin owner değeri req.user.id üzerinden belirlenir.
 
-Eksik veya geçersiz veri:
-
-```text
-400 Bad Request
-```
-
-Yanlış tarih biçimi de 400 döner.
-
-Örneğin:
-
-```text
-2026-12-20
-```
-
-yerine:
-
-```text
-20-12-2026
-```
-
-kullanılmalıdır.
+Body içerisinde gönderilen owner değeri dikkate alınmaz.
 
 ## PATCH /events/:id
 
-PATCH yalnızca gönderilen alanları değiştirir.
+Yalnızca etkinliğin sahibi güncelleme yapabilir.
 
 Örnek:
 
@@ -274,134 +302,74 @@ PATCH yalnızca gönderilen alanları değiştirir.
 }
 ```
 
-Başarılı:
+Başarılı yanıt: 200 OK
 
-```text
-200 OK
-```
+Değiştirilemeyen alanlar:
 
-ve güncellenmiş kayıt döner.
+- _id
+- createdAt
+- updatedAt
+- __v
+- owner
 
-Güncellemede schema doğrulaması çalışır.
+Boş body veya geçersiz veri için 400 döner.
 
-Örneğin:
+## DELETE /events/:id
 
-```json
-{
-  "category": "Parti"
-}
-```
+Yalnızca etkinliğin sahibi silme işlemi yapabilir.
 
-400 döner.
+Başarılı yanıt: 204 No Content
 
-Boş body:
+Yanıt gövdesi boştur.
 
-```json
-{}
-```
+## Sahiplik ve yetkilendirme
 
-400 döner:
+- Token bulunmayan istek: 401
+- Başkasının etkinliğini değiştirme: 403
+- Başkasının etkinliğini silme: 403
+- Bulunamayan etkinlik: 404
+- Kendi etkinliğini güncelleme: 200
+- Kendi etkinliğini silme: 204
+
+## Hata yanıtı
 
 ```json
 {
   "error": {
-    "message": "Body is empty"
+    "message": "..."
   }
 }
 ```
 
-Aşağıdaki alanlar PATCH ile değiştirilemez:
-
-```text
-_id
-createdAt
-updatedAt
-__v
-```
-
-## DELETE /events/:id
-
-```text
-DELETE /events/<mongodb_id>
-```
-
-Başarılı silme:
-
-```text
-204 No Content
-```
-
-204 yanıtında gövde bulunmaz.
-
-Aynı kayıt tekrar silinirse:
-
-```text
-404 Not Found
-```
-
-Geçersiz id de 404 döner.
-
-## Route sırası
-
-`/events/upcoming`, `/:id` route'undan önce tanımlanmıştır.
-
-Doğru sıra:
-
-```text
-GET /
-GET /upcoming
-GET /:id
-POST /
-PATCH /:id
-DELETE /:id
-```
-
-Böylece Express `"upcoming"` kelimesini MongoDB id'si olarak değerlendirmez.
-
-## Postman ve Newman
-
-Sprint 9 collection:
-
-```text
-requests/kampus-api.json
-```
-
-Runner sonucu:
-
-```text
-requests/run-results.json
-```
-
-Hocanın otomatik testi:
-
-```bash
-newman run https://webdersi.vercel.app/test.json
-```
-
-Beklenen sonuç:
-
-```text
-18 istek
-45 test
-0 hata
-```
-
-Sprint 9 testi Newman ve Postman Collection Runner ile başarıyla çalıştırılmıştır.
-
 ## Güvenlik
 
-GitHub'da bulunmaması gerekenler:
+- Parolalar bcrypt hash olarak saklanır.
+- passwordHash API yanıtlarında gösterilmez.
+- JWT doğrulamasında jwt.verify kullanılır.
+- JWT_SECRET yalnızca ortam değişkeninden okunur.
+- Kod içerisinde yedek secret kullanılmaz.
+- .env dosyası Git tarafından takip edilmez.
+- Gerçek MongoDB Atlas bağlantı adresi repoya eklenmez.
+- node_modules repoya eklenmez.
 
-```text
-.env
-node_modules/
-```
+## Testler
 
-Gerçek MongoDB Atlas kullanıcı adı, şifresi ve bağlantı URI'si aşağıdaki yerlere yazılmaz:
+Postman ile gerçekleştirilen Sprint 10 manuel testleri:
 
-```text
-README
-.env.example
-Postman collection
-kaynak kod
-```
+- Başarılı kullanıcı kaydı
+- Tekrarlanan e-posta
+- Eksik kayıt alanları
+- Başarılı giriş
+- Yanlış parola
+- Kayıtlı olmayan e-posta
+- JWT doğrulama
+- Tokensız etkinlik oluşturma
+- Owner manipülasyonu kontrolü
+- Başkasının etkinliğini güncelleme
+- Başkasının etkinliğini silme
+- Kendi etkinliğini güncelleme
+- Kendi etkinliğini silme
+
+MongoDB üzerinde parola hash kontrolü de gerçekleştirilmiştir.
+
+requests klasöründeki Sprint 9 koleksiyonu ve test raporu önceki sprintin kayıtlarıdır.

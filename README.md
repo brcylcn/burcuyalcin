@@ -1,29 +1,44 @@
-Canlı site: https://burcuyalcin-frontend.vercel.app
-
 # Kampüs Etkinlikleri
 
 Burcu Yalçın · C2221031010
 
-Fakültedeki seminer, atölye, söyleşi ve yarışmaları listeleyen web uygulaması. Proje iki ayrı uygulamadan oluşur:
+Canlı frontend: https://burcuyalcin-frontend.vercel.app
 
-- **Frontend:** React + TypeScript + Vite
-- **Backend:** Node.js + Express + MongoDB + Mongoose REST API
+Fakültedeki seminer, atölye, söyleşi ve yarışmaları listeleyen kampüs etkinlik yönetim uygulaması.
 
-| Klasör | Teknoloji | Adres | Durum |
-| --- | --- | --- | --- |
-| `frontend/` | React + TypeScript + Vite | `localhost:5173` · Vercel'de yayında | Sprint 4–6 |
-| `backend/` | Node.js + Express + MongoDB + Mongoose | `localhost:3000` | Sprint 9 |
+## Kullanılan teknolojiler
 
-## Repo yapısı
+- Frontend: React + TypeScript + Vite
+- Backend: Node.js + Express
+- Veritabanı: MongoDB + Mongoose
+- Kimlik doğrulama: JWT
+- Parola güvenliği: bcryptjs
+- Test: Postman + Newman
 
-```text
-kampus-etkinlik/
-  frontend/    React uygulaması
-  backend/     Express + MongoDB REST API
-  README.md
-```
+## Proje yapısı
 
-## Frontend'i çalıştırma
+| Klasör | Açıklama | Durum |
+| --- | --- | --- |
+| frontend/ | React uygulaması | Sprint 4–6 |
+| backend/ | REST API | Sprint 10 |
+
+## Sprint 10 özellikleri
+
+- Kullanıcı kaydı
+- Kullanıcı girişi
+- JWT token üretimi ve doğrulaması
+- bcrypt ile parola hash'leme
+- Benzersiz e-posta kontrolü
+- Kullanıcı bilgilerinin güvenli biçimde döndürülmesi
+- Token ile korunan POST, PATCH ve DELETE işlemleri
+- Etkinlik sahipliği (owner)
+- Yetkisiz işlemlerde 401 ve 403 yanıtları
+- MongoDB ile kalıcı veri
+- Etkinlik arama ve kategori filtreleme
+- Yaklaşan etkinlikleri listeleme
+- GG-AA-YYYY tarih formatı
+
+## Frontend kurulumu
 
 ```bash
 cd frontend
@@ -31,125 +46,73 @@ npm install
 npm run dev
 ```
 
-Frontend geliştirme adresi:
+Adres: http://localhost:5173
 
-```text
-http://localhost:5173
-```
-
-## Backend'i çalıştırma
+## Backend kurulumu
 
 ```bash
 cd backend
 npm install
-cp .env.example .env
+```
+
+.env.example dosyasından yararlanarak bir .env dosyası oluşturun.
+
+Ortam değişkenleri:
+
+- PORT
+- MONGODB_URI
+- JWT_SECRET
+- JWT_EXPIRES_IN
+
+JWT_SECRET için uzun ve rastgele bir değer oluşturulmalıdır.
+
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
+
+Test veritabanını hazırlamak ve sunucuyu başlatmak için:
+
+```bash
 npm run seed
 npm run dev
 ```
 
-Backend geliştirme adresi:
+Seed işlemi mevcut kullanıcıları ve etkinlikleri silerek örnek verileri oluşturur.
 
-```text
-http://localhost:3000
-```
+Adres: http://localhost:3000
 
-`.env` dosyasında MongoDB bağlantısı tanımlanmalıdır:
+## API sözleşmesi
 
-```text
-PORT=3000
-MONGODB_URI=mongodb://127.0.0.1:27017/kampus
-```
-
-MongoDB Atlas kullanılıyorsa gerçek bağlantı adresi yalnızca `.env` dosyasına yazılır.
-
-## Sprint 9 özellikleri
-
-- MongoDB ve Mongoose ile kalıcı veri
-- PATCH ile kısmi etkinlik güncelleme
-- DELETE ile etkinlik silme
-- `?search=` ile başlıkta arama
-- `?category=` ile kategori filtresi
-- `/events/upcoming` ile yaklaşan etkinlikleri listeleme
-- API tarih biçimi: `GG-AA-YYYY`
-- MongoDB içinde tarihlerin gerçek `Date` olarak tutulması
-- Mongoose schema doğrulaması
-- Geçersiz veya bulunamayan id için 404
-- DELETE başarılı olduğunda 204 No Content
-- Newman ve Postman Runner ile otomatik test
-
-## API
-
-| Method | Endpoint | Açıklama | Başarılı | Hata |
+| Method | Endpoint | Token | Başarılı | Hata |
 | --- | --- | --- | --- | --- |
-| GET | `/health` | Sunucu kontrolü | 200 | — |
-| GET | `/events?search=&category=` | Listeleme, arama ve filtreleme | 200 | — |
-| GET | `/events/upcoming` | Yaklaşan etkinlikleri listele | 200 | — |
-| GET | `/events/:id` | Tek etkinliği getir | 200 | 404 |
-| POST | `/events` | Yeni etkinlik oluştur | 201 | 400 |
-| PATCH | `/events/:id` | Etkinliği güncelle | 200 | 400, 404 |
-| DELETE | `/events/:id` | Etkinliği sil | 204 | 404 |
-
-## Tarih biçimi
-
-API'de tarihler:
-
-```text
-GG-AA-YYYY
-```
-
-biçimindedir.
-
-Örnek:
-
-```text
-20-12-2026
-```
-
-MongoDB'de tarihler gerçek `Date` olarak saklanır. Böylece sıralama ve yaklaşan etkinlik sorguları doğru çalışır.
-
-## Test
-
-Sprint 9 otomatik testi:
-
-```bash
-newman run https://webdersi.vercel.app/test.json
-```
-
-Beklenen sonuç:
-
-```text
-18 istek
-45 test
-0 hata
-```
-
-Runner sonucu:
-
-```text
-backend/requests/run-results.json
-```
-
-Sprint 9 Postman collection:
-
-```text
-backend/requests/kampus-api.json
-```
+| GET | /health | Hayır | 200 | - |
+| POST | /auth/register | Hayır | 201 | 400, 409 |
+| POST | /auth/login | Hayır | 200 | 401 |
+| GET | /auth/me | Evet | 200 | 401 |
+| GET | /events | Hayır | 200 | - |
+| GET | /events?search=&category= | Hayır | 200 | - |
+| GET | /events/upcoming | Hayır | 200 | - |
+| GET | /events/:id | Hayır | 200 | 404 |
+| POST | /events | Evet | 201 | 400, 401 |
+| PATCH | /events/:id | Evet | 200 | 400, 401, 403, 404 |
+| DELETE | /events/:id | Evet | 204 | 401, 403, 404 |
 
 ## Güvenlik
 
-Gerçek MongoDB bağlantı adresi ve şifre GitHub'a gönderilmez.
+- Parolalar düz metin olarak saklanmaz.
+- passwordHash API yanıtlarında gösterilmez.
+- JWT_SECRET ortam değişkeninden okunur.
+- Token doğrulamasında jwt.verify kullanılır.
+- Etkinlik sahibi token üzerinden belirlenir.
+- Kullanıcılar yalnızca kendi etkinliklerini güncelleyebilir ve silebilir.
+- .env ve node_modules GitHub'a gönderilmez.
 
-GitHub'da bulunmaması gerekenler:
+## Testler
 
-```text
-.env
-node_modules/
-```
+Sprint 10 kayıt, giriş, JWT doğrulama ve etkinlik sahipliği senaryoları Postman ile test edilmiştir.
 
-Repository'de yalnızca örnek ortam değişkenlerini içeren `.env.example` bulunur.
+Sprint 9 test koleksiyonu önceki sürüme aittir.
 
-Backend ayrıntıları için:
+## Backend dokümantasyonu
 
-```text
-backend/README.md
-```
+[Backend README](backend/README.md)
